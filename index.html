@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Natural Sceneries Gallery</title>
+  <meta name="description" content="A responsive, accessible gallery of natural sceneries with category filters and lightbox." />
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #121936;
+      --text: #e9edf8;
+      --muted: #9fb0d7;
+      --accent: #7fd1c9;
+      --ring: #7fd1c980;
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 800px at 10% -10%, #263159 0%, transparent 60%),
+                  radial-gradient(1000px 700px at 110% 0%, #1c274a 0%, transparent 55%),
+                  var(--bg);
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 10;
+      backdrop-filter: blur(10px);
+      background: rgba(11,16,32,.6);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+    .hero {
+      display: grid; gap: 14px;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      padding: 28px 0 10px;
+    }
+    .title { font-size: clamp(1.6rem, 2.4vw + 1rem, 3rem); margin: 0; letter-spacing: .4px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: .98rem; }
+
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;
+    }
+    .btn {
+      appearance: none; border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      color: var(--text); padding: 10px 14px; border-radius: 999px;
+      cursor: pointer; transition: transform .06s ease, border-color .2s ease, box-shadow .2s ease;
+      box-shadow: 0 2px 0 rgba(255,255,255,.05) inset, var(--shadow);
+      font-weight: 600; letter-spacing: .2px; font-size: .92rem;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 0 0 4px var(--ring), var(--shadow); }
+    .btn[aria-pressed="true"] { background: linear-gradient(180deg, rgba(127,209,201,.25), rgba(127,209,201,.12)); border-color: var(--accent); }
+
+    /* Gallery */
+    .grid {
+      display: grid; gap: 16px; padding: 22px 0 60px;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
+    .card {
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border: 1px solid rgba(255,255,255,.08);
+      box-shadow: var(--shadow);
+      position: relative;
+      isolation: isolate;
+    }
+
+    .card figure { margin: 0; aspect-ratio: 4/3; display: grid; place-items: center; overflow: hidden; }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.05) contrast(1.02); transition: transform .5s ease; }
+    .card:hover img { transform: scale(1.06); }
+
+    .badge {
+      position: absolute; top: 10px; left: 10px;
+      background: rgba(0,0,0,.45); color: #fff; font-size: .75rem; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+      text-transform: capitalize; letter-spacing: .2px;
+    }
+
+    .caption {
+      padding: 12px 14px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+
+    .caption h3 { margin: 0; font-size: 1rem; }
+    .caption p { margin: 0; color: var(--muted); font-size: .9rem; }
+
+    .open {
+      margin-left: auto; border: none; background: none; color: var(--text); cursor: pointer; font-size: .95rem;
+      padding: 6px 10px; border-radius: 10px; transition: background .2s ease;
+    }
+    .open:hover { background: rgba(255,255,255,.06); }
+
+    /* Lightbox */
+    dialog#lightbox {
+      width: min(100vw, 1100px);
+      border: 1px solid rgba(255,255,255,.12);
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+      color: var(--text); border-radius: 20px; box-shadow: 0 30px 70px rgba(0,0,0,.6);
+      padding: 0; overflow: hidden;
+    }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+    .lb-title { font-weight: 700; letter-spacing: .3px; }
+    .lb-close { border: none; background: none; color: var(--text); font-size: 1.2rem; cursor: pointer; padding: 8px 10px; border-radius: 10px; }
+    .lb-close:hover { background: rgba(255,255,255,.08); }
+    .lb-body { display: grid; grid-template-columns: 1fr; }
+    .lb-body img { width: 100%; height: auto; display: block; }
+    .lb-caption { padding: 12px 16px 18px; color: var(--muted); font-size: .95rem; }
+
+    footer { border-top: 1px solid rgba(255,255,255,.08); color: var(--muted); }
+    footer .container { padding-top: 12px; padding-bottom: 30px; font-size: .9rem; }
+
+    @media (max-width: 720px) {
+      .hero { grid-template-columns: 1fr; gap: 8px; }
+      .controls { justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container hero" role="banner">
+      <div>
+        <h1 class="title">Natural Sceneries</h1>
+        <p class="subtitle">A modern, responsive gallery with filters and a built-in lightbox. Images are lazy‑loaded for performance.</p>
+      </div>
+      <nav class="controls" aria-label="Gallery filters">
+        <button class="btn" data-filter="all" aria-pressed="true">All</button>
+        <button class="btn" data-filter="mountains">Mountains</button>
+        <button class="btn" data-filter="forests">Forests</button>
+        <button class="btn" data-filter="waterfalls">Waterfalls</button>
+        <button class="btn" data-filter="beaches">Beaches</button>
+        <button class="btn" data-filter="deserts">Deserts</button>
+        <button class="btn" data-filter="lakes">Lakes</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container" id="gallery" aria-live="polite">
+    <section class="grid" id="grid"></section>
+  </main>
+
+  <dialog id="lightbox" aria-label="Image viewer">
+    <div class="lb-header">
+      <div class="lb-title" id="lbTitle">&nbsp;</div>
+      <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+    </div>
+    <div class="lb-body">
+      <img id="lbImage" alt="" />
+      <div class="lb-caption" id="lbCaption"></div>
+    </div>
+  </dialog>
+
+  <footer>
+    <div class="container">Built with plain HTML/CSS/JS • Photos via Unsplash • Tip: click any image to open the lightbox.</div>
+  </footer>
+
+  <script>
+    // --- Simple dataset of images (Unsplash hotlinks). Replace with your own as needed.
+    const IMAGES = [
+      {cat:'mountains', title:'Alpine Sunrise', alt:'Golden sunrise over snow-capped mountains', src:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop', credit:'Photo by N. Soran on Unsplash'},
+      {cat:'mountains', title:'Ridge Walk', alt:'Hiker on a narrow mountain ridge with clouds', src:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'forests', title:'Emerald Canopy', alt:'Dense green forest with sunbeams', src:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'waterfalls', title:'Misty Falls', alt:'Waterfall plunging into a mossy gorge', src:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'beaches', title:'Azure Shore', alt:'Tropical beach with turquoise water', src:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'deserts', title:'Dune Lines', alt:'Wind-sculpted sand dunes under pastel sky', src:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'lakes', title:'Mirror Lake', alt:'Crystal lake reflecting mountains and pine trees', src:'https://images.unsplash.com/photo-1501785888041-af3ef285b470?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'forests', title:'Woodland Path', alt:'Footpath through a misty forest', src:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'waterfalls', title:'Velvet Stream', alt:'Long-exposure stream over rocks', src:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'beaches', title:'Golden Hour', alt:'Sunset over calm ocean waves', src:'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?q=80&w=1600&auto=format&fit=crop', credit:'Unsplash'},
+      {cat:'deserts', title:'Oasis Mirage', alt:'Desert with distant oasis and blue sky', src:'https://i
